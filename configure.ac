@@ -144,6 +144,7 @@ PKG_CHECK_MODULES([sqlite], [sqlite3])
 PKG_CHECK_MODULES([tinyxml2], [tinyxml2 >= 8])
 PKG_CHECK_MODULES([vmime], [wmime >= 1])
 PKG_CHECK_MODULES([zlib], [zlib])
+PKG_CHECK_MODULES([mysqlclient], [mysqlclient])
 dnl Linux-PAM only gained a .pc file in v1.5.1-41-gb4f0e2e1 (2021)
 have_pamheader=""
 AC_CHECK_HEADERS([crypt.h syslog.h])
@@ -224,22 +225,6 @@ AS_IF([test "$iconv_set" = 0], [
 ])
 AC_SUBST([iconv_CPPFLAGS])
 AC_SUBST([iconv_LIBS])
-
-AC_PATH_PROGS([MYSQL_CONFIG], [mysql_config mariadb_config])
-AC_ARG_WITH([mysql-config], AS_HELP_STRING([--with-mysql-config=PATH], [Path to the mysql_config/mariadb_config script]),
-	[MYSQL_CONFIG="$withval"])
-AS_IF([test -z "$MYSQL_CONFIG"], [AC_MSG_ERROR([mysql_config/mariadb_config program not found])])
-mysql_VERSION=$($MYSQL_CONFIG --version) # see if it exists at all
-AS_IF([test -z "$mysql_VERSION"], [AC_MSG_ERROR([Cannot find a MySQL/MariaDB client installation.])])
-mysql_CFLAGS=$($MYSQL_CONFIG --include)
-mysql_LIBS=$($MYSQL_CONFIG --libs)
-AC_SUBST([mysql_CFLAGS])
-AC_SUBST([mysql_LIBS])
-AC_SUBST([mysql_VERSION])
-AC_MSG_CHECKING([for MySQL includes])
-AC_MSG_RESULT([$mysql_CFLAGS])
-AC_MSG_CHECKING([for MySQL libs])
-AC_MSG_RESULT([$mysql_LIBS])
 
 AC_ARG_WITH([unitdir],
 	[AS_HELP_STRING([--with-unitdir=PATH], [Path to systemd service unit directory])],
