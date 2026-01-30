@@ -129,6 +129,7 @@ enum {
 
 }
 
+static std::vector<std::string> g_folder_filter;
 static std::vector<uint32_t> g_only_objs;
 static gi_folder_map_t g_folder_map;
 static unsigned int g_splice, g_mlog_level = MLOG_DEFAULT_LEVEL;
@@ -141,7 +142,12 @@ static void cb_only_obj(const HXoptcb *cb)
 	g_only_objs.push_back(cb->data_long);
 }
 
+static void append_folder_filter(const struct HXoptcb *cbi) {
+	g_folder_filter.push_back(cbi->data);
+}
+
 static constexpr HXoption g_options_table[] = {
+	{nullptr, 'F', HXTYPE_STRING, nullptr, &g_folder_filter, append_folder_filter, 0, "Remove the given folder and it's children from the stream", "NAME"},
 	{nullptr, 'p', HXTYPE_NONE | HXOPT_INC, &g_show_props, nullptr, nullptr, 0, "Show properties in detail (if -t)"},
 	{nullptr, 's', HXTYPE_NONE, &g_splice, nullptr, nullptr, 0, "Splice PFF objects into existing store hierarchy"},
 	{nullptr, 't', HXTYPE_NONE, &g_show_tree, nullptr, nullptr, 0, "Show tree-based analysis of the archive"},
@@ -798,11 +804,11 @@ static int do_folder(unsigned int depth, const parent_desc &parent,
     libpff_item_t *item)
 {
 	auto props = item_to_tpropval_a(item, parent.names);
+	auto name = props->get<char>(PR_DISPLAY_NAME);
 	if (g_show_tree) {
 		auto tset = item_to_tarray_set(item, parent.names);
 		gi_print(depth, *tset, ee_get_propname);
 	} else {
-		auto name = props->get<char>(PR_DISPLAY_NAME);
 		if (name != nullptr)
 			fprintf(stderr, "pff: Processing \"%s\"...\n", name);
 		/*
@@ -813,6 +819,10 @@ static int do_folder(unsigned int depth, const parent_desc &parent,
 	uint32_t ident = 0;
 	if (libpff_item_get_identifier(item, &ident, nullptr) < 1)
 		throw YError("PF-1051");
+	if(name != nullptr && std::find(g_folder_filter.begin(), g_folder_filter.end(), name) != g_folder_filter.end()) {
+		fprintf(stderr, " - skipped due to filter\n");
+		return 1;
+	}
 	if (!g_wet_run)
 		return 0;
 	auto hidden_flag = props->get<const uint8_t>(PR_ATTR_HIDDEN);
